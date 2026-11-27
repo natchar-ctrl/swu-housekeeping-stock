@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบบริหารจัดการ Stock วัสดุและอุปกรณ์งานจ้างเหมาแม่บ้าน ปีงบประมาณ 2570 - มศว องครักษ์</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background-color: #f8fafc; }
+        .bg-swu-green { background-color: #064E3B; }
+        .text-swu-green { color: #064E3B; }
+        .border-swu-green { border-color: #064E3B; }
+        .hover-swu-green:hover { background-color: #04382B; }
+        .active-tab { background-color: #04382B; border-bottom: 4px solid #10B981; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header Navigation -->
+    <header id="main-header" class="bg-swu-green text-white shadow-lg sticky top-0 z-50 hidden">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center">
+            <div class="flex items-center space-x-3 mb-2 md:mb-0">
+                <div class="bg-white p-2 rounded-full text-swu-green font-bold text-xl">SWU</div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">ระบบบริหารจัดการ Stock วัสดุและอุปกรณ์แม่บ้าน 2570</h1>
+                    <p class="text-xs text-emerald-200">มหาวิทยาลัยศรีนครินทรวิโรฒ องครักษ์</p>
+                </div>
+            </div>
+            
+            <nav class="flex flex-wrap items-center space-x-1 text-sm font-medium">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="px-3 py-2 rounded hover:bg-emerald-800 transition active-tab">📊 Dashboard</button>
+                <button onclick="switchTab('materials')" id="nav-materials" class="px-3 py-2 rounded hover:bg-emerald-800 transition">📦 ทะเบียนวัสดุ</button>
+                <button onclick="switchTab('withdraw')" id="nav-withdraw" class="px-3 py-2 rounded hover:bg-emerald-800 transition">📝 บันทึกการเบิก</button>
+                <button onclick="switchTab('receipt')" id="nav-receipt" class="admin-only px-3 py-2 rounded hover:bg-emerald-800 transition">🚚 บันทึกรับเข้า</button>
+                <button onclick="switchTab('history')" id="nav-history" class="px-3 py-2 rounded hover:bg-emerald-800 transition">🕒 ประวัติการเบิก</button>
+                <button onclick="switchTab('monthly')" id="nav-monthly" class="admin-only px-3 py-2 rounded hover:bg-emerald-800 transition">📄 รายงานรายเดือน</button>
+            </nav>
+
+            <div class="flex items-center space-x-3 mt-2 md:mt-0">
+                <div class="text-right text-xs">
+                    <span id="user-fullname" class="font-semibold block text-emerald-100"></span>
+                    <span id="user-role-badge" class="bg-emerald-800 text-emerald-200 px-2 py-0.5 rounded-full text-[10px]"></span>
+                </div>
+                <button onclick="logout()" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded text-xs transition flex items-center gap-1">
+                    🚪 ออกจากระบบ
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6">
+
+        <!-- 1. Login Screen -->
+        <section id="page-login" class="flex justify-center items-center py-12">
+            <div class="bg-white p-8 rounded-xl shadow-xl max-w-md w-full border border-gray-100">
+                <div class="text-center mb-6">
+                    <div class="w-16 h-16 bg-swu-green text-white rounded-full flex items-center justify-center font-bold text-2xl mx-auto mb-3">SWU</div>
+                    <h2 class="text-xl font-bold text-gray-800">เข้าสู่ระบบ Stock แม่บ้าน 2570</h2>
+                    <p class="text-xs text-gray-500 mt-1">มหาวิทยาลัยศรีนครินทรวิโรฒ องครักษ์</p>
+                </div>
+                
+                <form onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">ชื่อผู้ใช้งาน (Username)</label>
+                        <input type="text" id="login-username" required placeholder="admin หรือ recorder" class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">รหัสผ่าน (Password)</label>
+                        <input type="password" id="login-password" required placeholder="••••••••" class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+                    </div>
+                    <div id="login-error" class="text-red-500 text-xs hidden">ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง</div>
+                    <button type="submit" class="w-full bg-swu-green text-white py-2.5 rounded-lg text-sm font-semibold hover-swu-green transition shadow">เข้าสู่ระบบ</button>
+                </form>
+
+                <div class="mt-6 p-3 bg-emerald-50 rounded-lg text-xs text-emerald-900 border border-emerald-100 space-y-1">
+                    <p class="font-bold">🔑 บัญชีทดสอบระบบ:</p>
+                    <p>• <b>Admin (ผู้ดูแลระบบ):</b> admin / admin123</p>
+                    <p>• <b>Stock Recorder (ตัวแทนแม่บ้าน):</b> recorder / rec123</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Dashboard Page -->
+        <section id="page-dashboard" class="space-y-6 hidden">
+            <div class="flex flex-wrap justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-800">Dashboard ภาพรวม Stock</h2>
+                    <p class="text-xs text-gray-500">สรุปสถานะวัสดุและอุปกรณ์งานจ้างเหมาแม่บ้าน ปีงบประมาณ 2570</p>
+                </div>
+                <div class="flex items-center gap-2 mt-2 sm:mt-0">
+                    <label class="text-xs text-gray-600 font-medium">เลือกช่วงเวลา:</label>
+                    <select id="dash-month" onchange="renderDashboard()" class="border rounded px-3 py-1.5 text-xs bg-gray-50 font-medium outline-none">
+                        <option value="2026-10">ตุลาคม 2569</option>
+                        <option value="2026-11">พฤศจิกายน 2569</option>
+                        <option value="2026-12">ธันวาคม 2569</option>
+                        <option value="2027-01">มกราคม 2570</option>
+                        <option value="2027-02">กุมภาพันธ์ 2570</option>
+                        <option value="2027-03">มีนาคม 2570</option>
+                        <option value="2027-04">เมษายน 2570</option>
+                        <option value="2027-05">พฤษภาคม 2570</option>
+                        <option value="2027-06">มิถุนายน 2570</option>
+                        <option value="2027-07">กรกฎาคม 2570</option>
+                        <option value="2027-08">สิงหาคม 2570</option>
+                        <option value="2027-09">กันยายน 2570</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-emerald-800 border-t border-r border-b border-gray-100">
+                    <p class="text-xs text-gray-500 font-medium">วัสดุทั้งหมด</p>
+                    <p class="text-2xl font-bold text-gray-800 mt-1" id="dash-total">67 <span class="text-xs font-normal text-gray-500">รายการ</span></p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-green-500 border-t border-r border-b border-gray-100">
+                    <p class="text-xs text-gray-500 font-medium">สต็อกปกติ</p>
+                    <p class="text-2xl font-bold text-green-600 mt-1" id="dash-normal">0 <span class="text-xs font-normal text-gray-500">รายการ</span></p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-amber-500 border-t border-r border-b border-gray-100">
+                    <p class="text-xs text-gray-500 font-medium">ใกล้หมดสต็อก</p>
+                    <p class="text-2xl font-bold text-amber-600 mt-1" id="dash-low">0 <span class="text-xs font-normal text-gray-500">รายการ</span></p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-red-500 border-t border-r border-b border-gray-100">
+                    <p class="text-xs text-gray-500 font-medium">หมดสต็อก</p>
+                    <p class="text-2xl font-bold text-red-600 mt-1" id="dash-out">0 <span class="text-xs font-normal text-gray-500">รายการ</span></p>
+                </div>
+            </div>
+
+            <!-- Chart & Alert Tables -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+                    <h3 class="font-bold text-gray-800 text-sm mb-4">สรุปยอดรับเข้าและเบิกออก แยกตามประเภทหน่วยนับประจำเดือน</h3>
+                    <div class="h-64">
+                        <canvas id="unitChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 space-y-4">
+                    <h3 class="font-bold text-gray-800 text-sm flex items-center justify-between">
+                        <span>⚠️ รายการต้องเฝ้าระวัง</span>
+                        <span class="text-xs text-amber-600 bg-amber-50 px-2 py-0.5 rounded">ใกล้น้อย/หมด</span>
+                    </h3>
+                    <div class="overflow-y-auto h-56 space-y-2 pr-1" id="dash-alert-list">
+                        <!-- Alert items populate here -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Material Register Page -->
+        <section id="page-materials" class="space-y-4 hidden">
+            <div class="flex flex-wrap justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100 gap-2">
+                <div>
+                    <h2 class="text-lg font-bold text-gray-800">ทะเบียนวัสดุและอุปกรณ์ (67 รายการ)</h2>
+                    <p class="text-xs text-gray-500">รหัส M01 - M67 ตามบัญชีงานจ้างเหมาแม่บ้าน 2570</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="text" id="mat-search" onkeyup="renderMaterialsTable()" placeholder="🔍 ค้นหารหัส หรือ ชื่อวัสดุ..." class="border rounded-lg px-3 py-1.5 text-xs w-48 focus:ring-2 focus:ring-emerald-600 outline-none">
+                    <select id="mat-filter-status" onchange="renderMaterialsTable()" class="border rounded-lg px-3 py-1.5 text-xs bg-white outline-none">
+                        <option value="all">สถานะทั้งหมด</option>
+                        <option value="normal">ปกติ</option>
+                        <option value="low">ใกล้หมดสต็อก</option>
+                        <option value="out">หมดสต็อก</option>
+                        <option value="unconfigured">ยังไม่กำหนดขั้นต่ำ</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-swu-green text-white uppercase font-medium">
+                        <tr>
+                            <th class="p-3">ลำดับ</th>
+                            <th class="p-3">รหัส</th>
+                            <th class="p-3">ชื่อวัสดุและอุปกรณ์</th>
+                            <th class="p-3">หน่วยนับ</th>
+                            <th class="p-3 text-right">รับเข้า</th>
+                            <th class="p-3 text-right">เบิก</th>
+                            <th class="p-3 text-right">คงเหลือ</th>
+                            <th class="p-3 text-center">สถานะ</th>
+                            <th class="p-3 text-center">การจัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="materials-tbody" class="divide-y divide-gray-100 text-gray-700">
+                        <!-- Dynamic Material Rows -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 4. Withdrawal Page (Record Form) -->
+        <section id="page-withdraw" class="max-w-4xl mx-auto space-y-6 hidden">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <div class="border-b pb-3 mb-4">
+                    <h2 class="text-lg font-bold text-gray-800">บันทึกการเบิกวัสดุอุปกรณ์ (ตัวแทนแม่บ้าน)</h2>
+                    <p class="text-xs text-gray-500">บันทึกการเบิกพัสดุแทนแม่บ้านประจำจุดปฏิบัติงาน</p>
+                </div>
+
+                <form onsubmit="handleWithdrawSubmit(event)" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">วันที่เบิก</label>
+                            <input type="date" id="w-date" required class="w-full px-3 py-2 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">ชื่อแม่บ้านผู้รับวัสดุ *</label>
+                            <input type="text" id="w-recipient" required placeholder="ระบุชื่อ-นามสกุล ผู้รับพัสดุจริง" class="w-full px-3 py-2 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">พื้นที่ / จุดปฏิบัติงาน *</label>
+                            <input type="text" id="w-area" required placeholder="เช่น อาคารเรียนรวม ชั้น 2" class="w-full px-3 py-2 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-600">
+                        </div>
+                    </div>
+
+                    <!-- Material Picker -->
+                    <div class="bg-emerald-50/50 p-4 rounded-xl border border-emerald-100 space-y-2">
+                        <label class="block text-xs font-bold text-swu-green">เลือกรายการวัสดุเบิก (ค้นหาจากรหัส M01-M67 หรือชื่อ):</label>
+                        <select id="w-select-material" onchange="addWithdrawItem(this.value); this.value='';" class="w-full px-3 py-2 border rounded-lg text-xs bg-white outline-none">
+                            <option value="">-- คลิกเพื่อเลือกวัสดุเพิ่มลงในใบเบิก --</option>
+                        </select>
+                    </div>
+
+                    <!-- Selected Items Table -->
+                    <div class="overflow-x-auto border rounded-xl">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-gray-100 text-gray-700 font-semibold">
+                                <tr>
+                                    <th class="p-2.5">รหัส</th>
+                                    <th class="p-2.5">รายการ</th>
+                                    <th class="p-2.5 text-center">คงเหลือก่อนเบิก</th>
+                                    <th class="p-2.5 text-center w-28">จำนวนเบิก</th>
+                                    <th class="p-2.5">หน่วยนับ</th>
+                                    <th class="p-2.5 text-center">คงเหลือหลังเบิก</th>
+                                    <th class="p-2.5 text-center">ลบ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="w-items-tbody" class="divide-y divide-gray-100">
+                                <tr><td colspan="7" class="p-4 text-center text-gray-400">ยังไม่ได้เลือกรายการวัสดุ</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
+                        <input type="text" id="w-note" placeholder="ระบุเหตุผลหรือรายละเอียดเพิ่มเติม" class="w-full px-3 py-2 border rounded-lg text-xs outline-none">
+                    </div>
+
+                    <div class="flex justify-between items-center pt-2">
+                        <span class="text-xs text-gray-500">ผู้บันทึกในระบบ: <b id="w-recorder-name" class="text-swu-green"></b></span>
+                        <button type="submit" class="bg-swu-green text-white px-6 py-2 rounded-lg text-xs font-semibold hover-swu-green transition shadow">
+                            💾 ยืนยันการเบิกวัสดุ
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- 5. Stock Receipt Page (Admin Only) -->
+        <section id="page-receipt" class="max-w-2xl mx-auto space-y-6 hidden">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <div class="border-b pb-3 mb-4">
+                    <h2 class="text-lg font-bold text-gray-800">บันทึกรับเข้าวัสดุ (ผู้ดูแลระบบ)</h2>
+                    <p class="text-xs text-gray-500">เพิ่มจำนวนพัสดุเข้าคลังจากผู้จัดจำหน่าย หรือการจัดซื้อใหม่</p>
+                </div>
+
+                <form onsubmit="handleReceiptSubmit(event)" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">วันที่รับเข้า</label>
+                            <input type="date" id="r-date" required class="w-full px-3 py-2 border rounded-lg text-xs outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">เลขที่เอกสาร / อ้างอิง</label>
+                            <input type="text" id="r-doc" placeholder="เช่น PO-6910-001" class="w-full px-3 py-2 border rounded-lg text-xs outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">เลือกรายการวัสดุ *</label>
+                        <select id="r-material" required class="w-full px-3 py-2 border rounded-lg text-xs outline-none bg-white">
+                            <!-- Material options -->
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">จำนวนที่รับเข้า *</label>
+                            <input type="number" id="r-qty" min="1" required class="w-full px-3 py-2 border rounded-lg text-xs outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">หมายเหตุ</label>
+                            <input type="text" id="r-note" placeholder="ระบุรายละเอียดเพิ่มเติม" class="w-full px-3 py-2 border rounded-lg text-xs outline-none">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-swu-green text-white py-2.5 rounded-lg text-xs font-semibold hover-swu-green transition shadow">
+                        📥 บันทึกการรับเข้าสต็อก
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- 6. History Page -->
+        <section id="page-history" class="space-y-4 hidden">
+            <div class="flex flex-wrap justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100 gap-2">
+                <div>
+                    <h2 class="text-lg font-bold text-gray-800">ประวัติการเบิกพัสดุ</h2>
+                    <p class="text-xs text-gray-500">ตรวจสอบประวัติรายการเบิกย้อนหลังในระบบ</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="history-search" onkeyup="renderHistoryTable()" placeholder="🔍 ค้นหาผู้รับ, ผู้บันทึก, วัสดุ..." class="border rounded-lg px-3 py-1.5 text-xs outline-none">
+                    <button onclick="exportHistoryCSV()" class="bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-emerald-800 transition">
+                        📊 Export CSV
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-swu-green text-white font-medium">
+                        <tr>
+                            <th class="p-3">เลขที่รายการ</th>
+                            <th class="p-3">วัน-เวลา</th>
+                            <th class="p-3">แม่บ้านผู้รับ</th>
+                            <th class="p-3">พื้นที่</th>
+                            <th class="p-3">รายการวัสดุ</th>
+                            <th class="p-3 text-right">จำนวนเบิก</th>
+                            <th class="p-3">หน่วยนับ</th>
+                            <th class="p-3">ผู้บันทึก (ตัวแทน)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-tbody" class="divide-y divide-gray-100 text-gray-700">
+                        <!-- History Rows -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 7. Monthly Report Page -->
+        <section id="page-monthly" class="space-y-4 hidden">
+            <div class="flex flex-wrap justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100 gap-2">
+                <div>
+                    <h2 class="text-lg font-bold text-gray-800">รายงานสรุป Stock รายเดือน</h2>
+                    <p class="text-xs text-gray-500">ปีงบประมาณ 2570 (1 ต.ค. 2569 - 30 ก.ย. 2570)</p>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <select id="monthly-select" onchange="renderMonthlyReport()" class="border rounded-lg px-3 py-1.5 text-xs outline-none bg-white font-medium">
+                        <option value="2026-10">ตุลาคม 2569</option>
+                        <option value="2026-11">พฤศจิกายน 2569</option>
+                        <option value="2026-12">ธันวาคม 2569</option>
+                        <option value="2027-01">มกราคม 2570</option>
+                        <option value="2027-02">กุมภาพันธ์ 2570</option>
+                        <option value="2027-03">มีนาคม 2570</option>
+                        <option value="2027-04">เมษายน 2570</option>
+                        <option value="2027-05">พฤษภาคม 2570</option>
+                        <option value="2027-06">มิถุนายน 2570</option>
+                        <option value="2027-07">กรกฎาคม 2570</option>
+                        <option value="2027-08">สิงหาคม 2570</option>
+                        <option value="2027-09">กันยายน 2570</option>
+                    </select>
+                    <button onclick="exportMonthlyExcel()" class="bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-emerald-800 transition">
+                        📗 Export Excel
+                    </button>
+                    <button onclick="window.print()" class="bg-gray-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-gray-800 transition">
+                        🖨️ พิมพ์รายงาน
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto p-4">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead>
+                        <tr class="bg-emerald-900 text-white font-medium">
+                            <th class="p-2 border">รหัส</th>
+                            <th class="p-2 border">รายการวัสดุ</th>
+                            <th class="p-2 border">หน่วยนับ</th>
+                            <th class="p-2 border text-right">รับเข้าในเดือน</th>
+                            <th class="p-2 border text-right">เบิกในเดือน</th>
+                            <th class="p-2 border text-right">คงเหลือสิ้นเดือน</th>
+                            <th class="p-2 border text-right">คงเหลือปัจจุบัน</th>
+                        </tr>
+                    </thead>
+                    <tbody id="monthly-tbody" class="divide-y divide-gray-200 text-gray-700">
+                        <!-- Monthly Summary Rows -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal Edit Material (Admin Only) -->
+    <div id="modal-edit-material" class="fixed inset-0 bg-black/50 hidden flex justify-center items-center z-50 p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-bold text-gray-800 text-sm">✏️ แก้ไขข้อมูลวัสดุ (<span id="edit-mat-code" class="text-swu-green"></span>)</h3>
+                <button onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600 text-lg">✕</button>
+            </div>
+            <form onsubmit="handleSaveEditMaterial(event)" class="space-y-3">
+                <input type="hidden" id="edit-mat-id">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">ชื่อวัสดุและอุปกรณ์ *</label>
+                    <input type="text" id="edit-mat-name" required class="w-full px-3 py-2 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">หน่วยนับ *</label>
+                    <input type="text" id="edit-mat-unit" required class="w-full px-3 py-2 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">ระดับ Stock ขั้นต่ำ (Minimum Stock)</label>
+                    <input type="number" id="edit-mat-min" min="0" placeholder="เว้นว่างหากยังไม่กำหนด" class="w-full px-3 py-2 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">เหตุผลในการแก้ไข *</label>
+                    <input type="text" id="edit-mat-reason" required placeholder="เช่น แก้ไขชื่อพัสดุให้ถูกต้องตามสัญญาจ้าง" class="w-full px-3 py-2 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 border rounded-lg text-xs font-semibold text-gray-600 hover:bg-gray-50">ยกเลิก</button>
+                    <button type="submit" class="px-4 py-2 bg-swu-green text-white rounded-lg text-xs font-semibold hover-swu-green">บันทึกการแก้ไข</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Script Logic -->
+    <script>
+        // --- 1. INITIAL MASTER DATA (M01 - M67) ---
+        const INITIAL_MATERIALS = [
+            { id: "M01", name: "น้ำยาทำความสะอาดพื้นประจำวัน", unit: "แกลลอน", min: 10 },
+            { id: "M02", name: "น้ำยาเคลือบเงาพื้น", unit: "แกลลอน", min: 5 },
+            { id: "M03", name: "น้ำยาลอกแว๊กซ์", unit: "แกลลอน", min: 3 },
+            { id: "M04", name: "น้ำยาเช็ดกระจก", unit: "แกลลอน", min: 8 },
+            { id: "M05", name: "น้ำยาดันฝุ่น", unit: "แกลลอน", min: 5 },
+            { id: "M06", name: "น้ำยาทำความสะอาดสุขภัณฑ์", unit: "แกลลอน", min: 15 },
+            { id: "M07", name: "น้ำยาฆ่าเชื้อดับกลิ่น", unit: "แกลลอน", min: 10 },
+            { id: "M08", name: "น้ำยาล้างจาน", unit: "แกลลอน", min: 5 },
+            { id: "M09", name: "สบู่เหลวล้างมือ", unit: "แกลลอน", min: 12 },
+            { id: "M10", name: "ผงซักฟอก", unit: "ถุง", min: 5 },
+            { id: "M11", name: "น้ำยาปรับผ้านุ่ม", unit: "แกลลอน", min: 4 },
+            { id: "M12", name: "สเปรย์ปรับอากาศ", unit: "กระป๋อง", min: 10 },
+            { id: "M13", name: "ก้อนหอมดับกลิ่น", unit: "แพ็ค", min: 15 },
+            { id: "M14", name: "ถุงขยะดำ ขนาด 18x20 นิ้ว", unit: "กิโลกรัม", min: 20 },
+            { id: "M15", name: "ถุงขยะดำ ขนาด 24x28 นิ้ว", unit: "กิโลกรัม", min: 30 },
+            { id: "M16", name: "ถุงขยะดำ ขนาด 30x40 นิ้ว", unit: "กิโลกรัม", min: 40 },
+            { id: "M17", name: "ถุงขยะดำ ขนาด 36x45 นิ้ว", unit: "กิโลกรัม", min: 25 },
+            { id: "M18", name: "ถุงขยะแดง (ขยะติดเชื้อ) 24x28 นิ้ว", unit: "กิโลกรัม", min: 15 },
+            { id: "M19", name: "ถุงขยะแดง (ขยะติดเชื้อ) 30x40 นิ้ว", unit: "กิโลกรัม", min: 15 },
+            { id: "M20", name: "กระดาษชำระม้วนใหญ่ (JRT)", unit: "ลัง", min: 10 },
+            { id: "M21", name: "กระดาษชำระม้วนเล็ก", unit: "แพ็ค", min: 15 },
+            { id: "M22", name: "กระดาษเช็ดมือชนิดแผ่น (Hand Towel)", unit: "ลัง", min: 12 },
+            { id: "M23", name: "ม็อบถูพื้นชนิดแบน ขนาด 18 นิ้ว", unit: "ชุด", min: 5 },
+            { id: "M24", name: "ผ้าอะไหล่ม็อบถูพื้นชนิดแบน 18 นิ้ว", unit: "ผืน", min: 10 },
+            { id: "M25", name: "ม็อบถูพื้นชนิดกลม 400 กรัม", unit: "ชุด", min: 8 },
+            { id: "M26", name: "ผ้าอะไหล่ม็อบถูพื้นชนิดกลม", unit: "ผืน", min: 15 },
+            { id: "M27", name: "ม็อบดันฝุ่น ขนาด 30 นิ้ว", unit: "ชุด", min: 4 },
+            { id: "M28", name: "ผ้าอะไหล่ม็อบดันฝุ่น 30 นิ้ว", unit: "ผืน", min: 8 },
+            { id: "M29", name: "ถังม็อบถูพื้นทรงเหลี่ยมพร้อมระบบบิดน้ำ", unit: "ใบ", min: 3 },
+            { id: "M30", name: "แปรงขัดพื้นด้ามยาว", unit: "ด้าม", min: 5 },
+            { id: "M31", name: "แปรงโถส้วม", unit: "ด้าม", min: 8 },
+            { id: "M32", name: "แปรงพลาสติกขัดพื้น", unit: "อัน", min: 10 },
+            { id: "M33", name: "แปรงทองเหลืองขัดพื้น", unit: "อัน", min: 5 },
+            { id: "M34", name: "ไม้กวาดดอกหญ้า", unit: "ด้าม", min: 15 },
+            { id: "M35", name: "ไม้กวาดทางมะพร้าว ด้ามยาว", unit: "ด้าม", min: 10 },
+            { id: "M36", name: "ไม้กวาดพลาสติก", unit: "ด้าม", min: 8 },
+            { id: "M37", name: "ที่โกยผงพร้อมด้ามจับ", unit: "ชุด", min: 10 },
+            { id: "M38", name: "ที่กวาดเช็ดกระจกด้ามสไลด์ 3 เมตร", unit: "ชุด", min: 2 },
+            { id: "M39", name: "ยางกวาดน้ำพื้น ด้ามยาว 24 นิ้ว", unit: "ชุด", min: 5 },
+            { id: "M40", name: "ผ้าเช็ดกระจกไมโครไฟเบอร์ 40x40 ซม.", unit: "ผืน", min: 20 },
+            { id: "M41", name: "ผ้าไมโครไฟเบอร์อเนกประสงค์", unit: "ผืน", min: 30 },
+            { id: "M42", name: "ฟองน้ำล้างจานพร้อมใยขัด", unit: "แพ็ค", min: 12 },
+            { id: "M43", name: "แผ่นขัดพื้น สีแดง 18 นิ้ว", unit: "แผ่น", min: 5 },
+            { id: "M44", name: "แผ่นขัดพื้น สีดำ 18 นิ้ว", unit: "แผ่น", min: 5 },
+            { id: "M45", name: "แผ่นขัดพื้น สีขาว 18 นิ้ว", unit: "แผ่น", min: 4 },
+            { id: "M46", name: "ถุงมือยางทำความสะอาด (ไซส์ M)", unit: "คู่", min: 15 },
+            { id: "M47", name: "ถุงมือยางทำความสะอาด (ไซส์ L)", unit: "คู่", min: 15 },
+            { id: "M48", name: "ถุงมือแม่บ้านชนิดหนากันสารเคมี", unit: "คู่", min: 10 },
+            { id: "M49", name: "หน้ากากอนามัยชนิดคาร์บอน", unit: "กล่อง", min: 8 },
+            { id: "M50", name: "รองเท้าบู๊ทยางกันน้ำ (ขนาดคละ)", unit: "คู่", min: 5 },
+            { id: "M51", name: "กระบอกสเปรย์ฉีดน้ำยา 500 ml", unit: "ใบ", min: 10 },
+            { id: "M52", name: "ป้ายเตือนระวังพื้นลื่น (A-Shape)", unit: "อัน", min: 5 },
+            { id: "M53", name: "สายยางฉีดน้ำยาว 20 เมตร พร้อมหัวฉีด", unit: "ม้วน", min: 2 },
+            { id: "M54", name: "บันไดอลูมิเนียมพับได้ 6 ขั้น", unit: "ตัว", min: 1 },
+            { id: "M55", name: "ถังน้ำพลาสติก 20 ลิตร", unit: "ใบ", min: 5 },
+            { id: "M56", name: "ขันน้ำพลาสติก", unit: "ใบ", min: 8 },
+            { id: "M57", name: "เจลแอลกอฮอล์ล้างมือ 500 ml", unit: "ขวด", min: 10 },
+            { id: "M58", name: "แอลกอฮอล์ทำความสะอาด 70% 450 ml", unit: "ขวด", min: 12 },
+            { id: "M59", name: "น้ำยาล้างท่ออุดตัน", unit: "ขวด", min: 5 },
+            { id: "M60", name: "ลูกยางปั๊มโถส้วม", unit: "อัน", min: 6 },
+            { id: "M61", name: "ฝ้ายกวาดหยากไย่ ด้ามสไลด์ 4 เมตร", unit: "ชุด", min: 3 },
+            { id: "M62", name: "เข็มขัดนิรภัยทำงานที่สูง", unit: "ชุด", min: 1 },
+            { id: "M63", name: "ผ้ากันเปื้อนแม่บ้าน", unit: "ผืน", min: 10 },
+            { id: "M64", name: "ตระกร้าใส่เครื่องมือทำความสะอาด", unit: "ใบ", min: 7 },
+            { id: "M65", name: "น้ำยาซักผ้าขาว (ไฮเตอร์)", unit: "แกลลอน", min: 6 },
+            { id: "M66", name: "น้ำมันจักรล้างทำความสะอาดเครื่องมือ", unit: "กระป๋อง", min: 3 },
+            { id: "M67", name: "เทปกาวกั้นพื้นที่เตือนภัย (Barricade Tape)", unit: "ม้วน", min: 4 }
+        ];
+
+        // --- 2. STATE MANAGEMENT ---
+        let materials = JSON.parse(localStorage.getItem('swu_materials')) || INITIAL_MATERIALS;
+        let receipts = JSON.parse(localStorage.getItem('swu_receipts')) || [];
+        let withdrawals = JSON.parse(localStorage.getItem('swu_withdrawals')) || [];
+        let auditLogs = JSON.parse(localStorage.getItem('swu_audit_logs')) || [];
+        let currentUser = JSON.parse(localStorage.getItem('swu_user')) || null;
+        let selectedWithdrawItems = [];
+        let unitChartInstance = null;
+
+        function saveData() {
+            localStorage.setItem('swu_materials', JSON.stringify(materials));
+            localStorage.setItem('swu_receipts', JSON.stringify(receipts));
+            localStorage.setItem('swu_withdrawals', JSON.stringify(withdrawals));
+            localStorage.setItem('swu_audit_logs', JSON.stringify(auditLogs));
+        }
+
+        // --- 3. AUTHENTICATION & PERMISSIONS ---
+        function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('login-username').value.trim();
+            const p = document.getElementById('login-password').value.trim();
+            const err = document.getElementById('login-error');
+
+            if (u === 'admin' && p === 'admin123') {
+                currentUser = { username: 'admin', fullname: 'ผู้ดูแลระบบคลังวัสดุ', role: 'admin' };
+            } else if (u === 'recorder' && p === 'rec123') {
+                currentUser = { username: 'recorder', fullname: 'ตัวแทนแม่บ้าน (ผู้บันทึก)', role: 'stock_recorder' };
+            } else {
+                err.classList.remove('hidden');
+                return;
+            }
+
+            err.classList.add('hidden');
+            localStorage.setItem('swu_user', JSON.stringify(currentUser));
+            initApp();
+        }
+
+        function logout() {
+            localStorage.removeItem('swu_user');
+            currentUser = null;
+            location.reload();
+        }
+
+        function initApp() {
+            if (!currentUser) {
+                document.getElementById('page-login').classList.remove('hidden');
+                document.getElementById('main-header').classList.add('hidden');
+                return;
+            }
+
+            document.getElementById('page-login').classList.add('hidden');
+            document.getElementById('main-header').classList.remove('hidden');
+            document.getElementById('user-fullname').textContent = currentUser.fullname;
+            document.getElementById('user-role-badge').textContent = currentUser.role === 'admin' ? 'ผู้ดูแลระบบ (Admin)' : 'ตัวแทนแม่บ้าน';
+
+            // Role restriction display
+            const adminBtns = document.querySelectorAll('.admin-only');
+            adminBtns.forEach(btn => {
+                if (currentUser.role !== 'admin') btn.classList.add('hidden');
+                else btn.classList.remove('hidden');
+            });
+
+            // Set default dates
+            const today = new Date().toISOString().split('T')[0];
+            if(document.getElementById('w-date')) document.getElementById('w-date').value = today;
+            if(document.getElementById('r-date')) document.getElementById('r-date').value = today;
+            if(document.getElementById('w-recorder-name')) document.getElementById('w-recorder-name').textContent = currentUser.fullname;
+
+            populateMaterialOptions();
+            switchTab('dashboard');
+        }
+
+        // --- 4. NAVIGATION TAB ---
+        function switchTab(tabId) {
+            const pages = ['dashboard', 'materials', 'withdraw', 'receipt', 'history', 'monthly'];
+            pages.forEach(p => {
+                const el = document.getElementById(`page-${p}`);
+                const nav = document.getElementById(`nav-${p}`);
+                if (el) el.classList.add('hidden');
+                if (nav) nav.classList.remove('active-tab');
+            });
+
+            const targetPage = document.getElementById(`page-${tabId}`);
+            const targetNav = document.getElementById(`nav-${tabId}`);
+            if (targetPage) targetPage.classList.remove('hidden');
+            if (targetNav) targetNav.classList.add('active-tab');
+
+            if (tabId === 'dashboard') renderDashboard();
+            if (tabId === 'materials') renderMaterialsTable();
+            if (tabId === 'history') renderHistoryTable();
+            if (tabId === 'monthly') renderMonthlyReport();
+        }
+
+        // --- 5. STOCK CALCULATION LOGIC ---
+        function getMaterialStock(matId) {
+            const mat = materials.find(m => m.id === matId);
+            if (!mat) return 0;
+            const totalIn = receipts.filter(r => r.materialId === matId).reduce((sum, r) => sum + r.quantity, 0);
+            const totalOut = withdrawals.filter(w => w.materialId === matId).reduce((sum, w) => sum + w.quantity, 0);
+            return totalIn - totalOut;
+        }
+
+        function getMaterialStatus(mat) {
+            const current = getMaterialStock(mat.id);
+            if (mat.min === null || mat.min === undefined || mat.min === '') return { text: 'ยังไม่กำหนดขั้นต่ำ', class: 'bg-gray-100 text-gray-600', type: 'unconfigured' };
+            if (current <= 0) return { text: 'หมด Stock', class: 'bg-red-100 text-red-700 font-bold', type: 'out' };
+            if (current <= mat.min) return { text: 'ใกล้หมด', class: 'bg-amber-100 text-amber-700 font-bold', type: 'low' };
+            return { text: 'ปกติ', class: 'bg-green-100 text-green-700', type: 'normal' };
+        }
+
+        // --- 6. RENDER DASHBOARD ---
+        function renderDashboard() {
+            let total = materials.length;
+            let normal = 0, low = 0, out = 0;
+            let alertHtml = '';
+
+            materials.forEach(m => {
+                const stock = getMaterialStock(m.id);
+                const status = getMaterialStatus(m);
+
+                if (status.type === 'normal') normal++;
+                if (status.type === 'low') low++;
+                if (status.type === 'out') out++;
+
+                if (status.type === 'low' || status.type === 'out') {
+                    alertHtml += `
+                        <div class="p-2.5 rounded-lg border text-xs flex justify-between items-center ${status.type === 'out' ? 'bg-red-50 border-red-200' : 'bg-amber-50 border-amber-200'}">
+                            <div>
+                                <span class="font-bold text-gray-800">[${m.id}] ${m.name}</span>
+                                <p class="text-[10px] text-gray-500">ขั้นต่ำ: ${m.min || '-'} ${m.unit}</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="font-bold ${status.type === 'out' ? 'text-red-600' : 'text-amber-600'}">${stock} ${m.unit}</span>
+                                <span class="block text-[10px]">${status.text}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+
+            document.getElementById('dash-total').innerHTML = `${total} <span class="text-xs font-normal text-gray-500">รายการ</span>`;
+            document.getElementById('dash-normal').innerHTML = `${normal} <span class="text-xs font-normal text-gray-500">รายการ</span>`;
+            document.getElementById('dash-low').innerHTML = `${low} <span class="text-xs font-normal text-gray-500">รายการ</span>`;
+            document.getElementById('dash-out').innerHTML = `${out} <span class="text-xs font-normal text-gray-500">รายการ</span>`;
+            document.getElementById('dash-alert-list').innerHTML = alertHtml || `<p class="text-xs text-gray-400 text-center py-4">ไม่มีรายการเตือนพัสดุต่ำกว่ากำหนด</p>`;
+
+            renderUnitChart();
+        }
+
+        function renderUnitChart() {
+            const ctx = document.getElementById('unitChart').getContext('2d');
+            const unitStats = {};
+
+            materials.forEach(m => {
+                if (!unitStats[m.unit]) unitStats[m.unit] = { in: 0, out: 0 };
+            });
+
+            receipts.forEach(r => {
+                const mat = materials.find(m => m.id === r.materialId);
+                if (mat && unitStats[mat.unit]) unitStats[mat.unit].in += r.quantity;
+            });
+
+            withdrawals.forEach(w => {
+                const mat = materials.find(m => m.id === w.materialId);
+                if (mat && unitStats[mat.unit]) unitStats[mat.unit].out += w.quantity;
+            });
+
+            const labels = Object.keys(unitStats);
+            const dataIn = labels.map(l => unitStats[l].in);
+            const dataOut = labels.map(l => unitStats[l].out);
+
+            if (unitChartInstance) unitChartInstance.destroy();
+
+            unitChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'รับเข้าสะสม', data: dataIn, backgroundColor: '#064E3B' },
+                        { label: 'เบิกออกสะสม', data: dataOut, backgroundColor: '#D97706' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top', labels: { font: { family: 'Sarabun', size: 10 } } } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        // --- 7. MATERIALS TABLE & EDIT MODAL ---
+        function renderMaterialsTable() {
+            const tbody = document.getElementById('materials-tbody');
+            const search = document.getElementById('mat-search').value.toLowerCase().trim();
+            const filter = document.getElementById('mat-filter-status').value;
+            const selectedMonth = document.getElementById('dash-month').value;
+
+            let html = '';
+            materials.forEach((m, idx) => {
+                const stock = getMaterialStock(m.id);
+                const status = getMaterialStatus(m);
+
+                // Search & Filter match
+                if (search && !m.id.toLowerCase().includes(search) && !m.name.toLowerCase().includes(search)) return;
+                if (filter !== 'all' && status.type !== filter) return;
+
+                // Monthly stats
+                const mIn = receipts.filter(r => r.materialId === m.id && r.date.startsWith(selectedMonth)).reduce((s, r) => s + r.quantity, 0);
+                const mOut = withdrawals.filter(w => w.materialId === m.id && w.date.startsWith(selectedMonth)).reduce((s, w) => s + w.quantity, 0);
+
+                html += `
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="p-3 text-center text-gray-400">${idx + 1}</td>
+                        <td class="p-3 font-bold text-swu-green">${m.id}</td>
+                        <td class="p-3 font-medium">${m.name}</td>
+                        <td class="p-3 text-gray-500">${m.unit}</td>
+                        <td class="p-3 text-right text-emerald-600">+${mIn}</td>
+                        <td class="p-3 text-right text-amber-600">-${mOut}</td>
+                        <td class="p-3 text-right font-bold text-gray-800 text-sm">${stock}</td>
+                        <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] ${status.class}">${status.text}</span></td>
+                        <td class="p-3 text-center space-x-1">
+                            ${currentUser.role === 'admin' ? `<button onclick="openEditModal('${m.id}')" class="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded text-[10px]">✏️ แก้ไข</button>` : ''}
+                        </td>
+                    </tr>
+                `;
+            });
+
+            tbody.innerHTML = html || `<tr><td colspan="9" class="p-4 text-center text-gray-400">ไม่พบรายการวัสดุตรงตามเงื่อนไข</td></tr>`;
+        }
+
+        function openEditModal(matId) {
+            const mat = materials.find(m => m.id === matId);
+            if (!mat) return;
+
+            document.getElementById('edit-mat-id').value = mat.id;
+            document.getElementById('edit-mat-code').textContent = mat.id;
+            document.getElementById('edit-mat-name').value = mat.name;
+            document.getElementById('edit-mat-unit').value = mat.unit;
+            document.getElementById('edit-mat-min').value = mat.min !== null ? mat.min : '';
+            document.getElementById('edit-mat-reason').value = '';
+
+            document.getElementById('modal-edit-material').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            document.getElementById('modal-edit-material').classList.add('hidden');
+        }
+
+        function handleSaveEditMaterial(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-mat-id').value;
+            const newName = document.getElementById('edit-mat-name').value.trim();
+            const newUnit = document.getElementById('edit-mat-unit').value.trim();
+            const newMin = document.getElementById('edit-mat-min').value !== '' ? parseInt(document.getElementById('edit-mat-min').value) : null;
+            const reason = document.getElementById('edit-mat-reason').value.trim();
+
+            const mat = materials.find(m => m.id === id);
+            if (mat) {
+                // Audit log
+                auditLogs.push({
+                    timestamp: new Date().toLocaleString('th-TH'),
+                    action: 'EDIT_MATERIAL',
+                    matId: id,
+                    old: { name: mat.name, unit: mat.unit, min: mat.min },
+                    updated: { name: newName, unit: newUnit, min: newMin },
+                    reason: reason,
+                    by: currentUser.fullname
+                });
+
+                mat.name = newName;
+                mat.unit = newUnit;
+                mat.min = newMin;
+
+                saveData();
+                populateMaterialOptions();
+                renderMaterialsTable();
+                closeEditModal();
+                alert(`แก้ไขข้อมูลวัสดุรหัส ${id} เรียบร้อยแล้ว`);
+            }
+        }
+
+        // --- 8. WITHDRAWAL LOGIC ---
+        function populateMaterialOptions() {
+            const selectW = document.getElementById('w-select-material');
+            const selectR = document.getElementById('r-material');
+
+            let html = '<option value="">-- คลิกเพื่อเลือกรายการวัสดุ --</option>';
+            materials.forEach(m => {
+                const stock = getMaterialStock(m.id);
+                html += `<option value="${m.id}">[${m.id}] ${m.name} (คงเหลือ: ${stock} ${m.unit})</option>`;
+            });
+
+            if (selectW) selectW.innerHTML = html;
+            if (selectR) selectR.innerHTML = html;
+        }
+
+        function addWithdrawItem(matId) {
+            if (!matId) return;
+            if (selectedWithdrawItems.some(i => i.id === matId)) {
+                alert('รายการนี้ถูกเลือกไว้ในใบเบิกเรียบร้อยแล้ว');
+                return;
+            }
+
+            const mat = materials.find(m => m.id === matId);
+            const stock = getMaterialStock(matId);
+
+            if (stock <= 0) {
+                alert('วัสดุรายการนี้หมด Stock ไม่สามารถเบิกได้');
+                return;
+            }
+
+            selectedWithdrawItems.push({
+                id: mat.id,
+                name: mat.name,
+                unit: mat.unit,
+                stock: stock,
+                qty: 1
+            });
+
+            renderWithdrawItemsTable();
+        }
+
+        function updateWithdrawQty(idx, qty) {
+            qty = parseInt(qty) || 0;
+            const item = selectedWithdrawItems[idx];
+            if (qty > item.stock) {
+                alert(`จำนวนเบิกเกินสต็อกคงเหลือ! (มีคงเหลือเพียง ${item.stock} ${item.unit})`);
+                item.qty = item.stock;
+            } else {
+                item.qty = qty;
+            }
+            renderWithdrawItemsTable();
+        }
+
+        function removeWithdrawItem(idx) {
+            selectedWithdrawItems.splice(idx, 1);
+            renderWithdrawItemsTable();
+        }
+
+        function renderWithdrawItemsTable() {
+            const tbody = document.getElementById('w-items-tbody');
+            if (selectedWithdrawItems.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-gray-400">ยังไม่ได้เลือกรายการวัสดุ</td></tr>`;
+                return;
+            }
+
+            let html = '';
+            selectedWithdrawItems.forEach((item, idx) => {
+                const remaining = item.stock - item.qty;
+                html += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-2.5 font-bold text-swu-green">${item.id}</td>
+                        <td class="p-2.5 font-medium">${item.name}</td>
+                        <td class="p-2.5 text-center text-gray-500">${item.stock}</td>
+                        <td class="p-2.5 text-center">
+                            <input type="number" min="1" max="${item.stock}" value="${item.qty}" onchange="updateWithdrawQty(${idx}, this.value)" class="w-16 border rounded text-center p-1 font-bold text-sm">
+                        </td>
+                        <td class="p-2.5 text-gray-500">${item.unit}</td>
+                        <td class="p-2.5 text-center font-bold ${remaining < 0 ? 'text-red-600' : 'text-emerald-700'}">${remaining}</td>
+                        <td class="p-2.5 text-center">
+                            <button type="button" onclick="removeWithdrawItem(${idx})" class="text-red-500 hover:text-red-700 text-xs">🗑️ ลบ</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        }
+
+        function handleWithdrawSubmit(e) {
+            e.preventDefault();
+            if (selectedWithdrawItems.length === 0) {
+                alert('กรุณาเลือกวัสดุที่ต้องการเบิกอย่างน้อย 1 รายการ');
+                return;
+            }
+
+            const date = document.getElementById('w-date').value;
+            const recipient = document.getElementById('w-recipient').value.trim();
+            const area = document.getElementById('w-area').value.trim();
+            const note = document.getElementById('w-note').value.trim();
+            const WN = 'WN' + Date.now().toString().slice(-6);
+
+            // Validation & Process
+            for (let item of selectedWithdrawItems) {
+                if (item.qty <= 0) {
+                    alert(`กรุณาระบุจำนวนเบิกของ [${item.id}] ให้ถูกต้อง`);
+                    return;
+                }
+                if (item.qty > item.stock) {
+                    alert(`วัสดุ [${item.id}] ${item.name} สต็อกไม่พอเบิก!`);
+                    return;
+                }
+            }
+
+            selectedWithdrawItems.forEach(item => {
+                withdrawals.push({
+                    wn: WN,
+                    date: date,
+                    time: new Date().toLocaleTimeString('th-TH'),
+                    materialId: item.id,
+                    materialName: item.name,
+                    unit: item.unit,
+                    quantity: item.qty,
+                    recipient: recipient,
+                    area: area,
+                    recorder: currentUser.fullname,
+                    note: note
+                });
+            });
+
+            saveData();
+            alert(`บันทึกการเบิกพัสดุสำเร็จ! (เลขที่ใบเบิก: ${WN})`);
+            selectedWithdrawItems = [];
+            document.getElementById('w-recipient').value = '';
+            document.getElementById('w-area').value = '';
+            document.getElementById('w-note').value = '';
+            renderWithdrawItemsTable();
+            populateMaterialOptions();
+        }
+
+        // --- 9. RECEIPT LOGIC ---
+        function handleReceiptSubmit(e) {
+            e.preventDefault();
+            const date = document.getElementById('r-date').value;
+            const doc = document.getElementById('r-doc').value.trim();
+            const matId = document.getElementById('r-material').value;
+            const qty = parseInt(document.getElementById('r-qty').value);
+            const note = document.getElementById('r-note').value.trim();
+
+            if (!matId || qty <= 0) {
+                alert('กรุณากรอกข้อมูลรับเข้าให้ครบถ้วน');
+                return;
+            }
+
+            receipts.push({
+                rn: 'RN' + Date.now().toString().slice(-6),
+                date: date,
+                time: new Date().toLocaleTimeString('th-TH'),
+                doc: doc,
+                materialId: matId,
+                quantity: qty,
+                note: note,
+                recordedBy: currentUser.fullname
+            });
+
+            saveData();
+            alert('บันทึกการรับเข้าวัสดุสำเร็จ!');
+            document.getElementById('r-doc').value = '';
+            document.getElementById('r-qty').value = '';
+            document.getElementById('r-note').value = '';
+            populateMaterialOptions();
+        }
+
+        // --- 10. HISTORY & REPORTS ---
+        function renderHistoryTable() {
+            const tbody = document.getElementById('history-tbody');
+            const search = document.getElementById('history-search').value.toLowerCase().trim();
+
+            let html = '';
+            const sorted = [...withdrawals].reverse();
+
+            sorted.forEach(w => {
+                if (search && !w.recipient.toLowerCase().includes(search) && !w.recorder.toLowerCase().includes(search) && !w.materialName.toLowerCase().includes(search) && !w.materialId.toLowerCase().includes(search)) return;
+
+                html += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-3 font-bold text-swu-green">${w.wn}</td>
+                        <td class="p-3 text-gray-500">${w.date} ${w.time || ''}</td>
+                        <td class="p-3 font-medium">${w.recipient}</td>
+                        <td class="p-3 text-gray-600">${w.area}</td>
+                        <td class="p-3">[${w.materialId}] ${w.materialName}</td>
+                        <td class="p-3 text-right font-bold text-amber-600">${w.quantity}</td>
+                        <td class="p-3 text-gray-500">${w.unit}</td>
+                        <td class="p-3 text-gray-600">${w.recorder}</td>
+                    </tr>
+                `;
+            });
+
+            tbody.innerHTML = html || `<tr><td colspan="8" class="p-4 text-center text-gray-400">ไม่พบประวัติการเบิกวัสดุ</td></tr>`;
+        }
+
+        function renderMonthlyReport() {
+            const tbody = document.getElementById('monthly-tbody');
+            const month = document.getElementById('monthly-select').value;
+
+            let html = '';
+            materials.forEach(m => {
+                const stockNow = getMaterialStock(m.id);
+                const mIn = receipts.filter(r => r.materialId === m.id && r.date.startsWith(month)).reduce((s, r) => s + r.quantity, 0);
+                const mOut = withdrawals.filter(w => w.materialId === m.id && w.date.startsWith(month)).reduce((s, w) => s + w.quantity, 0);
+                const endOfMonthStock = mIn - mOut;
+
+                html += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-2 border font-bold text-swu-green">${m.id}</td>
+                        <td class="p-2 border font-medium">${m.name}</td>
+                        <td class="p-2 border text-gray-500">${m.unit}</td>
+                        <td class="p-2 border text-right text-emerald-600">+${mIn}</td>
+                        <td class="p-2 border text-right text-amber-600">-${mOut}</td>
+                        <td class="p-2 border text-right font-bold text-gray-800">${endOfMonthStock}</td>
+                        <td class="p-2 border text-right font-bold text-emerald-800">${stockNow}</td>
+                    </tr>
+                `;
+            });
+
+            tbody.innerHTML = html;
+        }
+
+        // --- EXPORT FUNCTIONS ---
+        function exportHistoryCSV() {
+            let csv = "\uFEFFเลขที่ใบเบิก,วันที่,เวลา,ผู้รับวัสดุ,พื้นที่,รหัสวัสดุ,ชื่อวัสดุ,จำนวน,หน่วยนับ,ผู้บันทึก\n";
+            withdrawals.forEach(w => {
+                csv += `"${w.wn}","${w.date}","${w.time || ''}","${w.recipient}","${w.area}","${w.materialId}","${w.materialName}","${w.quantity}","${w.unit}","${w.recorder}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `รายงานประวัติการเบิก_${new Date().toISOString().split('T')[0]}.csv`;
+            link.click();
+        }
+
+        function exportMonthlyExcel() {
+            const month = document.getElementById('monthly-select').value;
+            const data = materials.map(m => {
+                const stockNow = getMaterialStock(m.id);
+                const mIn = receipts.filter(r => r.materialId === m.id && r.date.startsWith(month)).reduce((s, r) => s + r.quantity, 0);
+                const mOut = withdrawals.filter(w => w.materialId === m.id && w.date.startsWith(month)).reduce((s, w) => s + w.quantity, 0);
+                return {
+                    'รหัสวัสดุ': m.id,
+                    'ชื่อวัสดุอุปกรณ์': m.name,
+                    'หน่วยนับ': m.unit,
+                    'รับเข้าในเดือน': mIn,
+                    'เบิกออกในเดือน': mOut,
+                    'คงเหลือสิ้นเดือน': mIn - mOut,
+                    'คงเหลือปัจจุบัน': stockNow
+                };
+            });
+
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "รายงาน Stock รายเดือน");
+            XLSX.writeFile(wb, `รายงานStock_แม่บ้าน_${month}.xlsx`);
+        }
+
+        // Init App on Load
+        window.onload = initApp;
+    </script>
+</body>
+</html>
